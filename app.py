@@ -60,6 +60,7 @@ scheduler = BackgroundScheduler(timezone=TZ)
 last_check_time = "Not checked yet"
 last_check_status = "WAITING"
 last_check_message = "Waiting for first check."
+
 last_result = {
     "status": "WAITING",
     "message": "Waiting for first check.",
@@ -156,21 +157,29 @@ def check_availability():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
+
             page.goto(
                 MOVIE_URL,
                 wait_until="domcontentloaded",
                 timeout=60000
             )
+
             page.wait_for_timeout(8000)
 
             title = page.title()
+            final_url = page.url
             page_text = page.locator("body").inner_text()
+
             browser.close()
 
+        # Updated page verification
         if "Avengers" not in title:
             return {
                 "status": "ERROR",
-                "message": "Expected movie page was not confirmed.",
+                "message": (
+                    f"Page verification failed. "
+                    f"Title: {title!r}, URL: {final_url}"
+                ),
                 "locations": []
             }
 
@@ -246,6 +255,7 @@ def scheduled_check():
         result["locations"],
         sort_keys=True
     )
+
     signature = hashlib.sha256(
         signature_data.encode("utf-8")
     ).hexdigest()
