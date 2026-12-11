@@ -41,15 +41,31 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python monitor_once.py
 
-      - name: Save alert state
+            - name: Save alert state
         run: |
           if [ -f monitor_state.json ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git pull --rebase origin main
+
             git add monitor_state.json
+
             if ! git diff --cached --quiet; then
               git commit -m "Update monitor alert state"
-              git push origin HEAD:main
+
+              for attempt in 1 2 3 4 5; do
+                git fetch origin main
+                git rebase origin/main
+
+                if git push origin HEAD:main; then
+                  echo "Alert state saved successfully."
+                  exit 0
+                fi
+
+                echo "Push attempt $attempt failed. Retrying..."
+                sleep 2
+              done
+
+              echo "Could not push alert state after 5 attempts."
+              exit 1
             fi
           fi
