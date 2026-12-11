@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+alert_state.json
+.pytest_cache/
